@@ -1,0 +1,46 @@
+#cloud-config
+# Kairos cloud-config for ffm1-prod-dkr-0001 (4GB Docker workload node)
+# IMPORTANT: `install.device` is explicitly pinned to `/dev/vda` so Kairos NEVER touches
+# the Vultr Block Storage volume (typically `/dev/vdb` or `/dev/vdb1`).
+
+hostname: ffm1-prod-dkr-0001
+
+users:
+  - name: emma
+    groups:
+      - admin
+      - wheel
+      - docker
+    ssh_authorized_keys:
+      - "${ssh_public_key}"
+
+install:
+  device: "/dev/vda"
+  reboot: true
+  poweroff: false
+
+stages:
+  boot:
+    - name: "Mount Vultr Block Storage at /mnt/data when attached"
+      directories:
+        - path: /mnt/data
+          permissions: 0755
+      commands:
+        - |
+          # Mount the existing Vultr Block Storage by device (never formats!)
+          BLK_DEV="${block_storage_device}"
+          if [ -b "$BLK_DEV" ] && ! mountpoint -q /mnt/data; then
+            mount "$BLK_DEV" /mnt/data || true
+          fi
+
+    - name: "Join NetBird mesh"
+      commands:
+        - |
+          if [ ! -f /etc/netbird/config.json ] || ! netbird status 2>/dev/null | grep -q "Connected"; then
+            netbird up --setup-key "${netbird_setup_key}" --hostname "ffm1-prod-dkr-0001" || true
+          fi
+
+    - name: "Prepare persistent directories for Komodo Periphery"
+      directories:
+        - path: /usr/local/periphery
+          permissions: 0755

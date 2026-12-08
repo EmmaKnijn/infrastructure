@@ -1,0 +1,19 @@
+# Phase 2 Cutover: Import your existing Vultr Block Storage and reattach it to ffm1-prod-dkr-0001.
+#
+# 1. Stop containers & unmount the block storage on your OLD 4GB VPS cleanly:
+#      sudo umount /mnt/data   # (or wherever it is currently mounted)
+#
+# 2. In terraform.tfvars, set:
+#      attach_block_storage = true
+#    and make sure `block_storage_size_gb` and `block_storage_label` match your existing volume.
+#
+# 3. Import the existing block storage into Terraform state:
+#      terraform import 'vultr_block_storage.dkr_data[0]' <EXISTING_BLOCK_STORAGE_ID>
+#
+# 4. Run `terraform plan` and verify it ONLY updates `attached_to_instance` (NO destroy/recreate!):
+#      terraform plan
+#      terraform apply
+#
+# 5. On ffm1-prod-dkr-0001 (via NetBird SSH), verify the block device appeared and mount it:
+#      lsblk
+#      sudo mount /dev/vdb1 /mnt/data   # (or reboot; Kairos cloud-config mounts it automatically)

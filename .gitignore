@@ -1,0 +1,27 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Rendered secrets / local configs
+*.env
+!*.env.example
+!compose.env.example
+kairos/cloud-config/*.rendered.yaml
+kairos/out/
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

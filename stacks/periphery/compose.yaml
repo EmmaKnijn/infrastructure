@@ -1,0 +1,24 @@
+# Komodo Periphery agent for the 4GB workload node.
+# Bootstrapped once on `workload` at /usr/local/periphery:
+#   docker compose --env-file compose.env up -d
+
+services:
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:${COMPOSE_KOMODO_IMAGE_TAG:-2}
+    container_name: komodo-periphery
+    restart: unless-stopped
+    labels:
+      komodo.skip: ""
+    # Port 8120 is blocked publicly by Vultr firewall; only reachable via NetBird/VPC.
+    ports:
+      - "8120:8120"
+    env_file:
+      - ./compose.env
+    environment:
+      PERIPHERY_ROOT_DIRECTORY: /etc/komodo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc
+      - /usr/local/periphery/data:/etc/komodo
+      # Expose existing Vultr Block Storage mount for disk usage stats & stack volumes
+      - /mnt/data:/mnt/data

@@ -1,0 +1,81 @@
+name: Build Kairos Alpine Image & ISO
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kairos/**"
+      - ".github/workflows/build-kairos.yml"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag for the ISO (e.g. v0.1.0). Defaults to 'latest'."
+        required: false
+        default: "latest"
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/emmaknijn/infrastructure-kairos
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Determine tags
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          RELEASE_TAG="${{ github.event.inputs.release_tag || 'latest' }}"
+          echo "sha_tag=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push Kairos Alpine OCI image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./kairos
+          file: ./kairos/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.sha_tag }}
+
+      - name: Build bootable ISO with AuroraBoot
+        run: |
+          mkdir -p "${{ github.workspace }}/kairos-out"
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/kairos-out:/out" \
+            quay.io/kairos/auroraboot:latest \
+            build-iso \
+            --output /out \
+            --name kairos-knijn \
+            "oci:${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.sha_tag }}"
+          ls -lh "${{ github.workspace }}/kairos-out"
+
+      - name: Publish ISO to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          name: "Kairos Alpine Image (${{ steps.meta.outputs.release_tag }})"
+          body: |
+            Custom Kairos Alpine Core image with Docker, Docker Compose, and NetBird pre-installed.
+
+            - **OCI image (for `kairos-agent upgrade`)**: `oci:${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.sha_tag }}`
+            - **Latest OCI tag**: `oci:${{ env.IMAGE_NAME }}:latest`
+          files: |
+            kairos-out/*.iso
+            kairos-out/*.iso.sha256
+          make_latest: true

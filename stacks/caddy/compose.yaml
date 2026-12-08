@@ -1,0 +1,19 @@
+# Edge reverse proxy on ffm1-prod-prx-0001 (1GB).
+# Managed via Komodo GitOps (komodo/resources.toml).
+# Uses standard HTTP-01 auto-HTTPS and proxies traffic over Vultr VPC to ffm1-prod-dkr-0001.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - DKR_VPC_IP=${DKR_VPC_IP}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /usr/local/caddy/data:/data
+      - /usr/local/caddy/config:/config

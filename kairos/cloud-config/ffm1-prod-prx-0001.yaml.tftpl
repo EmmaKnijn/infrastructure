@@ -1,0 +1,44 @@
+#cloud-config
+# Kairos cloud-config for ffm1-prod-prx-0001 (1GB edge proxy + Komodo Core)
+
+hostname: ffm1-prod-prx-0001
+
+users:
+  - name: emma
+    groups:
+      - admin
+      - wheel
+      - docker
+    ssh_authorized_keys:
+      - "${ssh_public_key}"
+
+install:
+  device: "auto"
+  reboot: true
+  poweroff: false
+
+stages:
+  boot:
+    - name: "Join NetBird mesh"
+      commands:
+        - |
+          if [ ! -f /etc/netbird/config.json ] || ! netbird status 2>/dev/null | grep -q "Connected"; then
+            netbird up --setup-key "${netbird_setup_key}" --hostname "ffm1-prod-prx-0001" || true
+          fi
+
+    - name: "Prepare persistent directories for Komodo & Caddy"
+      directories:
+        - path: /usr/local/komodo
+          permissions: 0755
+        - path: /usr/local/caddy
+          permissions: 0755
+
+    - name: "Ensure 1GB swapfile exists for headroom on 1GB VPS"
+      commands:
+        - |
+          if [ ! -f /usr/local/swapfile ]; then
+            dd if=/dev/zero of=/usr/local/swapfile bs=1M count=1024
+            chmod 600 /usr/local/swapfile
+            mkswap /usr/local/swapfile
+          fi
+          swapon /usr/local/swapfile 2>/dev/null || true

@@ -1,0 +1,47 @@
+# Komodo GitOps Resource Sync
+# In Komodo UI -> Resource Syncs -> Create Resource Sync:
+#   Repo: emmaknijn/infrastructure (branch: main)
+#   Resource Path: komodo/resources.toml
+#
+# Stack secrets & environment-specific IPs (like DKR_VPC_IP) are managed in
+# Komodo UI -> Settings -> Variables (referenced via [[VARIABLE_NAME]]).
+
+[[server]]
+name = "ffm1-prod-prx-0001"
+description = "1GB ffm1 edge proxy & Komodo Core node (Caddy + Komodo Core)"
+[server.config]
+address = "https://periphery:8120"
+enabled = true
+
+[[server]]
+name = "ffm1-prod-dkr-0001"
+description = "4GB ffm1 Docker workload node (connected over NetBird)"
+[server.config]
+# Replace with ffm1-prod-dkr-0001's NetBird DNS name or NetBird IP via Komodo Variables.
+address = "https://[[DKR_NETBIRD_HOST]]:8120"
+enabled = true
+
+[[stack]]
+name = "caddy"
+description = "Public HTTPS edge reverse proxy for knijn.one and knijn.space"
+[stack.config]
+server = "ffm1-prod-prx-0001"
+repo = "emmaknijn/infrastructure"
+branch = "main"
+run_directory = "stacks/caddy"
+file_paths = ["compose.yaml"]
+auto_pull = true
+environment = """
+DKR_VPC_IP=[[DKR_VPC_IP]]
+"""
+
+# Example: Add your knijn.one / knijn.space stacks below!
+# [[stack]]
+# name = "my-app"
+# [stack.config]
+# server = "ffm1-prod-dkr-0001"
+# repo = "emmaknijn/infrastructure"
+# branch = "main"
+# run_directory = "stacks/my-app"
+# file_paths = ["compose.yaml"]
+# auto_pull = true

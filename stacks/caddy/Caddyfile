@@ -1,0 +1,20 @@
+# Caddyfile for knijn.one and knijn.space
+# Automatic HTTPS via ACME HTTP-01 (zero DNS API tokens needed).
+# All upstreams route over the private Vultr VPC to ffm1-prod-dkr-0001 ({$DKR_VPC_IP}).
+
+{
+	email admin@knijn.one
+}
+
+knijn.one {
+	reverse_proxy {$DKR_VPC_IP}:8080
+}
+
+knijn.space {
+	reverse_proxy {$DKR_VPC_IP}:8081
+}
+
+# Add subdomains as you deploy new stacks on ffm1-prod-dkr-0001:
+# app.knijn.one {
+# 	reverse_proxy {$DKR_VPC_IP}:3000
+# }

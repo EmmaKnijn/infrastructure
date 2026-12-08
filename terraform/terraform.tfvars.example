@@ -1,0 +1,25 @@
+# Copy this file to terraform.tfvars (gitignored) and fill in your values.
+
+vultr_api_key = "REPLACE_WITH_VULTR_API_KEY"
+region        = "fra"
+
+prx_plan = "vc2-1c-1gb"
+dkr_plan = "vc2-2c-4gb"
+
+# Phase 1: Leave attach_block_storage = false while provisioning fresh VPSes so your
+#          existing block storage stays untouched on your old VPS.
+# Phase 2: During cutover, import your existing block storage, set this to true, and apply.
+attach_block_storage  = false
+block_storage_size_gb = 50
+block_storage_label   = "workload-data"
+block_storage_device  = "/dev/vdb1"
+
+# Kairos ISO built by .github/workflows/build-kairos.yml
+kairos_iso_url = "https://github.com/emmaknijn/infrastructure/releases/download/latest/kairos-knijn.iso"
+
+# Bootstrap credentials (used to render local cloud-config files in kairos/cloud-config/*.rendered.yaml)
+ssh_public_key    = "ssh-ed25519 AAAA... emma@laptop"
+netbird_setup_key = "REPLACE_WITH_NETBIRD_SETUP_KEY"
+
+# Set to true only if you need public SSH while installing; set back to false once NetBird is up
+allow_public_ssh = false
